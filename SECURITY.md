@@ -3,14 +3,14 @@
 ## What this is
 
 `zjm-rag` is a local tool: it indexes folders you choose into a local store, searches them with
-zjm-engine, asks Jev (TypeSafe's decisions API) which files hold
+zjm-engine, asks a decision model (OpenRouter's Decisions API) which files hold
 the answer, and can pass those files to an OpenRouter model for an answer. It is
 stdlib-only Python with no third-party runtime dependency.
 
 ## Actual threat surface
 
 - **File content leaves the machine.** Ranking sends the question and each candidate file's full
-  matched chunks to TypeSafe (Jev) or OpenRouter (other decision models); answering sends up to 200,000 characters of the top accepted files
+  matched chunks to a decision model through OpenRouter; answering sends up to 200,000 characters of the top accepted files
   to an OpenRouter model (`deepseek/deepseek-v4-flash` by default). Index only folders whose
   content you are willing to send.
   The planned `index()` copy (docs/lean/01) skips `.env*` files, `.git`, `node_modules` and

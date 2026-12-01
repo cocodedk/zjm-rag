@@ -79,6 +79,12 @@ class LauncherTest(unittest.TestCase):
         r4 = self.run_launcher(["find", "q", "-l", "lib"], env_extra={"JEV_MODEL": "custom"})
         self.assertIn("-e JEV_MODEL", r4.stdout)
 
+    def test_jev_models_passed_only_when_set(self):
+        self.write_config({"rank": True, "answer": False})
+        self.assertIn("-e JEV_MODELS", self.run_launcher(["find", "q", "-l", "lib"],
+                                                        env_extra={"JEV_MODELS": "a,b"}).stdout)
+        self.assertNotIn("JEV_MODELS", self.run_launcher(["find", "q", "-l", "lib"]).stdout)
+
     def test_translate_only_egress(self):
         self.write_config({"rank": False, "answer": False, "translate": True})
         r = self.run_launcher(["find", "q", "-l", "lib"])
