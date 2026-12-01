@@ -116,7 +116,8 @@ class CliTest(unittest.TestCase):
                 return core.doctor()["ok"]
         rank = {"rank": True, "answer": False, "translate": False}
         answer = {"rank": False, "answer": True, "translate": False}
-        self.assertTrue(ok(rank, {"TYPESAFE_API_KEY": "t"}))
+        self.assertFalse(ok(rank, {"TYPESAFE_API_KEY": "t"}))
+        self.assertTrue(ok(rank, {"OPENROUTER_API_KEY": "o"}))
         self.assertFalse(ok(rank, {}))
         self.assertFalse(ok(answer, {"TYPESAFE_API_KEY": "t"}))
         self.assertTrue(ok(answer, {"OPENROUTER_API_KEY": "o"}))

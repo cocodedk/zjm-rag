@@ -38,32 +38,41 @@ class JevTest(unittest.TestCase):
         return mock.patch.object(jev.urllib.request, 'build_opener', return_value=opener)
 
     def test_order_and_actual_returned_model(self):
+        names = ['m/one', 'm/two', 'm/three', 'm/four']
         response = {'answers': {}, 'model': 'resolved-provider-model'}
         failures = [urllib.error.URLError('secret transport detail'), {'error': 'secret body'}, []]
-        with self.transport([*failures, response]):
+        with mock.patch.dict(os.environ, {'JEV_MODELS': ','.join(names)}), self.transport([*failures, response]):
             self.assertEqual(jev.post({'questions': {}}), response)
-        self.assertEqual([p['model'] for p in self.sent], [
-            'perplexity/pplx-decider-v1.1-27b', 'jev-1.14.0', 'openai/gpt-6-luna-decisions',
-            'microsoft/microsoft-decision-1'])
-        self.assertEqual(self.urls[1], (jev.TYPESAFE_URL, 'Bearer ts-secret'))
-        self.assertEqual({u for i, u in enumerate(self.urls) if i != 1}, {(jev.URL, 'Bearer test-secret')})
+        self.assertEqual([p['model'] for p in self.sent], names)
+        self.assertEqual(set(self.urls), {(jev.URL, 'Bearer test-secret')})
 
-    def test_jev_goes_to_typesafe_others_to_openrouter(self):
-        for given, expected in (('~typesafe/jev-latest', (jev.TYPESAFE_URL, 'TYPESAFE_API_KEY', 'jev-1.14.0')),
-                                ('typesafe/jev-1.13', (jev.TYPESAFE_URL, 'TYPESAFE_API_KEY', 'jev-1.13.0')),
-                                ('typesafe/jev-1.14.0', (jev.TYPESAFE_URL, 'TYPESAFE_API_KEY', 'jev-1.14.0')),
-                                ('jev-1.14.0', (jev.TYPESAFE_URL, 'TYPESAFE_API_KEY', 'jev-1.14.0')),
-                                ('openai/gpt-6-luna-decisions',
-                                 (jev.URL, 'OPENROUTER_API_KEY', 'openai/gpt-6-luna-decisions'))):
-            with self.subTest(given=given):
-                self.assertEqual(jev.route(given), expected)
-        with mock.patch.dict(os.environ, {'TYPESAFE_API_KEY': ''}), \
-                self.transport([{'answers': {}, 'model': 'luna'}]):
-            jev.post({}, model='jev-1.14.0')   # listed: a missing key hands over to the next model
-        self.assertEqual([p['model'] for p in self.sent], ['openai/gpt-6-luna-decisions'])
-        with mock.patch.dict(os.environ, {'TYPESAFE_API_KEY': ''}), self.transport([]), \
-                self.assertRaisesRegex(ZjmError, 'TYPESAFE_API_KEY is not set'):
-            jev.post({}, model='jev-preview')   # unlisted: one attempt
+    def test_every_model_goes_to_openrouter_as_given(self):
+        for given in ('~typesafe/jev-latest', 'jev-1.14.0', '~perplexity/pplx-decider-latest'):
+            with self.subTest(given=given), self.transport([{'answers': {}}]):
+                jev.post({}, model=given)
+                self.assertEqual(self.sent[-1]['model'], given)
+                self.assertEqual(self.urls[-1], (jev.URL, 'Bearer test-secret'))
+        with mock.patch.dict(os.environ, {'OPENROUTER_API_KEY': ''}), self.transport([]), \
+                self.assertRaisesRegex(ZjmError, 'OPENROUTER_API_KEY is not set'):
+            jev.post({}, model='~typesafe/jev-latest')
+
+    def test_jev_models_list_order_and_default(self):
+        with mock.patch.dict(os.environ, {'JEV_MODELS': ' a, ,b ,c'}), \
+                self.transport([{'error': 'x'}, {'error': 'x'}, {'answers': {}}]):
+            jev.post({})
+        self.assertEqual([p['model'] for p in self.sent], ['a', 'b', 'c'])
+        self.sent.clear()
+        with mock.patch.dict(os.environ, {'JEV_MODELS': ' a, ,b ,c', 'JEV_MODEL': 'b'}), \
+                self.transport([{'error': 'x'}, {'answers': {}}]):
+            jev.post({})
+        self.assertEqual([p['model'] for p in self.sent], ['b', 'c'])
+        for listed in (None, ' , '):
+            self.sent.clear()
+            env = {'JEV_MODELS': listed} if listed else {}
+            with self.subTest(listed=listed), mock.patch.dict(os.environ, env), \
+                    self.transport([{'error': 'x'}]), self.assertRaises(ZjmError):
+                jev.post({})
+            self.assertEqual([p['model'] for p in self.sent], ['~perplexity/pplx-decider-latest'])
 
     def test_precedence_and_custom_model_single_attempt(self):
         for argument, requested, environment, expected in (
@@ -82,9 +91,10 @@ class JevTest(unittest.TestCase):
             jev.post({}, model='custom')
         self.assertEqual(len(self.sent), 1)
         self.sent.clear()
-        with self.transport([{'error': 'unavailable'}, {'answers': {}}]):
-            jev.post({}, model=jev.DEFAULT_MODELS[2])
-        self.assertEqual([p['model'] for p in self.sent], list(jev.DEFAULT_MODELS[2:]))
+        with mock.patch.dict(os.environ, {'JEV_MODELS': 'a,b,c,d'}), \
+                self.transport([{'error': 'unavailable'}, {'answers': {}}]):
+            jev.post({}, model='c')
+        self.assertEqual([p['model'] for p in self.sent], ['c', 'd'])
 
     def test_successful_low_score_does_not_fallback(self):
         response = {'answers': {'f1': {'noul': 0.01}}, 'model': 'pplx-returned'}
@@ -93,6 +103,7 @@ class JevTest(unittest.TestCase):
         self.assertEqual(len(self.sent), 1)
 
     def test_exhaustion_caps_and_redaction(self):
+        os.environ['JEV_MODELS'] = 'a,b,c,d'   # undone by setUp's patch.dict
         with self.transport([{'error': 'test-secret'}] * 4), self.assertRaises(ZjmError) as caught:
             jev.post({})
         self.assertEqual(len(self.sent), 4)

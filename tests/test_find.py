@@ -152,7 +152,7 @@ class FindTest(unittest.TestCase):
             self.assertEqual((req.full_url, req.get_method(), timeout), (jev.URL, "POST", 30))
             self.assertEqual(req.get_header("Authorization"), "Bearer sk-secret")
             self.assertEqual(req.get_header("Content-type"), "application/json")
-            self.assertEqual(json.loads(req.data), {"questions": {}, "model": "perplexity/pplx-decider-v1.1-27b"})
+            self.assertEqual(json.loads(req.data), {"questions": {}, "model": "~perplexity/pplx-decider-latest"})
             body = io.BytesIO(b"secret body")
             for failure in (urllib.error.HTTPError(jev.URL, 500, "err", {}, body),
                             urllib.error.URLError("no route"), http.client.IncompleteRead(b"")):

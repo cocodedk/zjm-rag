@@ -24,7 +24,7 @@ key nor the plaintext outside the single request that needs them.
    order. For the first `limit` candidate files of each locker (plus up to `limit` more from a translated question), zjm keeps every zjm-engine hit as a full chunk (the line ranges of its matches, with
    overlapping or adjacent ranges merged, not a truncated preview), so the text that answers a
    question is never lost between zjm-engine and the answer model.
-2. **Jev ranks.** One request to Jev (TypeSafe's decisions API) asks, per file, whether it
+2. **Jev ranks.** One request to a decision model through OpenRouter's Decisions API asks, per file, whether it
    contains the information needed to answer the question, judging from those full chunks. Each
    file gets a probability; files at or above a threshold (default `0.5`) are accepted, the rest
    are reported as rejected, never dropped silently.
@@ -152,8 +152,8 @@ The commands below use `~/.claude/skills/zjm-rag/scripts/zjm-project`. If you se
        ~/.claude/skills/zjm-rag/scripts/zjm-project ask "who approves a change before it runs?"
 
    Expected: an answer that names the files it used. Check each cited passage. Risk: with `send` on,
-   matching file text leaves your machine: ranking sends passages to TypeSafe for Jev and to OpenRouter
-   for the other decision models, and answering sends accepted file text to OpenRouter. Each search
+   matching file text leaves your machine: ranking sends passages to OpenRouter for the decision model,
+   and answering sends accepted file text to OpenRouter. Each search
    and each answer is a paid call. Keep the key out of `zjm-project.json` and out of git.
 
 After every change to an indexed folder (each commit, merge or pull), run `reindex` again before you
@@ -265,24 +265,22 @@ claude mcp add zjm -- zjm mcp          # add --config PATH after `zjm mcp` for a
 
 ## Decision models
 
-Ranking tries these models in order, moving on only when a request fails:
+Ranking tries the models of one ordered list, moving on only when a request fails. The list is
+`JEV_MODELS`, a comma-separated list of model names (for example
+`JEV_MODELS=~typesafe/jev-latest,~perplexity/pplx-decider-latest`), read at each request; when it is
+unset or names no model, the list is the default:
 
-1. `perplexity/pplx-decider-v1.1-27b` (default)
-2. `jev-1.14.0` (TypeSafe)
-3. `openai/gpt-6-luna-decisions`
-4. `microsoft/microsoft-decision-1`
+1. `~perplexity/pplx-decider-latest` (default)
 
 Selection precedence is `--model` (or `jev.post(..., model=...)`), request `model`, `JEV_MODEL`,
-then the default above. Jev goes straight to TypeSafe (`https://api.typesafe.ai/v1/systemone`,
-key `TYPESAFE_API_KEY`) under TypeSafe's own name: `~typesafe/jev-latest` becomes the pinned
-`jev-1.14.0`, `typesafe/jev-X.Y` becomes `jev-X.Y.0`, and a bare `jev-*` name is sent as is. Every
-other model goes through OpenRouter's Decisions endpoint (`OPENROUTER_API_KEY`). A model whose key is
-not set counts as a failed attempt. A selected model in the list starts at that position and falls through
-its remaining models; a custom model gets one attempt. Each attempt has a 30-second socket
-timeout, with at most four attempts; low scores do not trigger fallback.
+then the list's first model. Every model, Jev too, goes through OpenRouter's Decisions endpoint
+(`https://openrouter.ai/api/alpha/decisions`, key `OPENROUTER_API_KEY`) under the name given, sent
+as is. A selected model in the list starts at that position and falls through its remaining models;
+a custom model gets one attempt. Each attempt has a 30-second socket timeout, with at most one
+attempt per listed model; low scores do not trigger fallback.
 
 `find` and `ask` accept `model=` in Python or JSON requests; the CLI accepts `--model` on both
-commands, and the launcher passes `JEV_MODEL` into online containers. These select the ranking
+commands, and the launcher passes `JEV_MODEL` and `JEV_MODELS` into online containers. These select the ranking
 model; config `llm` still selects the answer-writing model. Results include `returned_model`
 from the provider response, also shown in human output; it is null when ranking is skipped or
 the response supplies no model identity, never guessed from an alias.
@@ -425,7 +423,7 @@ app, never in zjm: **zjm never stores a key**, and a lost key means a lost locke
   file inside an allowed repository's own git metadata is not supported; deny the whole directory.
 - **Nothing leaves this machine unless the config allows it.** For a project set up with the skill,
   `"send": true` in `zjm-project.json` turns on ranking and answering. Direct use (the `zjm` CLI, the
-  library, the HTTP API and the MCP server) follows `egress`: ranking (Jev via TypeSafe, other decision models via OpenRouter) needs
+  library, the HTTP API and the MCP server) follows `egress`: ranking (the decision model via OpenRouter) needs
   `egress.rank`; answering (the OpenRouter model) needs `egress.answer`; translating the question
   (see [Questions in other languages](#questions-in-other-languages)) needs `egress.translate`. All three
   are off by default. The
@@ -493,7 +491,7 @@ website/            the project site (rag.cocode.dk)
 | Part | Technology |
 |---|---|
 | Search | zjm-engine, local hybrid index per locker |
-| Ranking | Jev via TypeSafe; fallback decision models via the OpenRouter Decisions API |
+| Ranking | a decision model (Jev or another) via the OpenRouter Decisions API |
 | Answer | an OpenRouter model (`deepseek/deepseek-v4-flash` by default) |
 | Code | Python 3.10+, standard library only |
 
