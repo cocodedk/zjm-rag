@@ -16,7 +16,7 @@ from zjm_rag.ops import OPS, check
 
 class JevTest(unittest.TestCase):
     def setUp(self):
-        patcher = mock.patch.dict(os.environ, {"OPENROUTER_API_KEY": "test-secret", "TYPESAFE_API_KEY": "ts-secret"}, clear=True)
+        patcher = mock.patch.dict(os.environ, {"OPENROUTER_API_KEY": "test-secret"}, clear=True)
         patcher.start()
         self.addCleanup(patcher.stop)
         self.sent = []

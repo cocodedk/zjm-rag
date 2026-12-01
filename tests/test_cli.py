@@ -86,14 +86,13 @@ class CliTest(unittest.TestCase):
         self.assertIn("usage:", err)
 
     def test_doctor_hides_key(self):
-        with mock.patch.dict(os.environ, {"OPENROUTER_API_KEY": "secret-value", "TYPESAFE_API_KEY": ""}), \
+        with mock.patch.dict(os.environ, {"OPENROUTER_API_KEY": "secret-value"}), \
                 mock.patch("shutil.which", return_value="/usr/bin/x"):
             code, out, err = run(["doctor", "--config", self.config_path, "--json"])
             self.assertEqual(code, 0)
             r = json.loads(out)
             self.assertEqual(r["ok"], True)
-            self.assertEqual(r["checks"], {"engine": True, "age": True, "openrouter_key": True,
-                                           "typesafe_key": False})
+            self.assertEqual(r["checks"], {"engine": True, "age": True, "openrouter_key": True})
             human = run(["doctor", "--config", self.config_path])
         self.assertEqual(human[0], 0)
         self.assertTrue(human[1].startswith("ok engine\nok age\nok openrouter_key\n"))
@@ -116,10 +115,9 @@ class CliTest(unittest.TestCase):
                 return core.doctor()["ok"]
         rank = {"rank": True, "answer": False, "translate": False}
         answer = {"rank": False, "answer": True, "translate": False}
-        self.assertFalse(ok(rank, {"TYPESAFE_API_KEY": "t"}))
         self.assertTrue(ok(rank, {"OPENROUTER_API_KEY": "o"}))
         self.assertFalse(ok(rank, {}))
-        self.assertFalse(ok(answer, {"TYPESAFE_API_KEY": "t"}))
+        self.assertFalse(ok(answer, {}))
         self.assertTrue(ok(answer, {"OPENROUTER_API_KEY": "o"}))
 
 if __name__ == "__main__":

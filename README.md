@@ -43,7 +43,7 @@ that container and sets up the rest.
 - Docker, installed and running. The installer builds zjm's container with it.
 - python3, version 3.10 or newer. The `zjm` command and the project script use it.
 - git. The project script uses it to find the project's top folder and the files git can see.
-- An OpenRouter API key in `OPENROUTER_API_KEY` and a TypeSafe API key in `TYPESAFE_API_KEY` (Jev),
+- An OpenRouter API key in `OPENROUTER_API_KEY` (Jev),
   only if you turn on sending for a project (see [Set up a project](#set-up-a-project)).
 
 ### Run the installer
@@ -145,7 +145,6 @@ The commands below use `~/.claude/skills/zjm-rag/scripts/zjm-project`. If you se
    your terminal, with your own key in place of the placeholder:
 
        export OPENROUTER_API_KEY=your-key-here
-       export TYPESAFE_API_KEY=your-typesafe-key-here
 
    Expected: `find` now ranks the files through Jev, and this command works:
 
@@ -229,7 +228,7 @@ zjm file-remove LOCKER NAME... [--key-file KEY]
 zjm file-list LOCKER [--key-file KEY]
 zjm find "which linter checks CSS files" -l LOCKER [-l LOCKER]... [--key-file KEYS.json] [--limit N] [--type py]... [--name FILE_OR_FOLDER]... [--min-score 0.5] [--sort score|zg|mtime|path] [--no-rank] [--no-translate] [--translation T]...
 zjm ask "which linter checks CSS files" -l LOCKER --lang da [--key-file KEYS.json] [--name FILE_OR_FOLDER]... [--top-k 3] [--no-translate] [--translation T]...
-zjm doctor                                   # zjm-engine, age, OPENROUTER_API_KEY, TYPESAFE_API_KEY, config, home, egress, lockers
+zjm doctor                                   # zjm-engine, age, OPENROUTER_API_KEY, config, home, egress, lockers
 zjm help                                     # the workflow guide and this instance's settings; changes nothing
 ```
 
@@ -428,7 +427,7 @@ app, never in zjm: **zjm never stores a key**, and a lost key means a lost locke
   (see [Questions in other languages](#questions-in-other-languages)) needs `egress.translate`. All three
   are off by default. The
   answer request has no `tools` key, so the model cannot act; it only ever returns text.
-  `OPENROUTER_API_KEY` and `TYPESAFE_API_KEY` are sent only in the request's `Authorization` header. It never appears in argv, logs,
+  `OPENROUTER_API_KEY` is sent only in the request's `Authorization` header. It never appears in argv, logs,
   errors, results or the messages sent to the model.
 - `zjm serve` binds to `127.0.0.1`, `localhost` or `::1` only, and checks `Host`/`Origin` on every
   request (in the container, `0.0.0.0` is also accepted, since the launcher publishes only to
@@ -464,7 +463,7 @@ not part of the unit suite. It runs inside the image, where the engine and its m
 # ranking off (no network)
 docker run --rm --read-only --tmpfs /tmp --network none --entrypoint python3 -w /src zjm-rag evals/recall.py
 # also ranks with the decision models (network, costs)
-docker run --rm --read-only --tmpfs /tmp -e OPENROUTER_API_KEY -e TYPESAFE_API_KEY \
+docker run --rm --read-only --tmpfs /tmp -e OPENROUTER_API_KEY \
   --entrypoint python3 -w /src zjm-rag evals/recall.py --jev
 docker run --rm --read-only --tmpfs /tmp --network none --entrypoint python3 -w /src \
   zjm-rag evals/recall.py --limit 20 --multilingual --verbose
