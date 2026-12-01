@@ -70,9 +70,15 @@ class JevTest(unittest.TestCase):
             self.sent.clear()
             env = {'JEV_MODELS': listed} if listed else {}
             with self.subTest(listed=listed), mock.patch.dict(os.environ, env), \
-                    self.transport([{'error': 'x'}]), self.assertRaises(ZjmError):
+                    self.transport([{'answers': {}}]):
                 jev.post({})
             self.assertEqual([p['model'] for p in self.sent], ['~perplexity/pplx-decider-latest'])
+
+    def test_default_models_each_tried_once_in_order(self):
+        defaults = ['~perplexity/pplx-decider-latest', '~typesafe/jev-latest', 'nace-ai/drex-max', 'morph/reflex']
+        with self.transport([{'error': 'x'}] * 5), self.assertRaises(ZjmError):
+            jev.post({})
+        self.assertEqual([p['model'] for p in self.sent], defaults)
 
     def test_precedence_and_custom_model_single_attempt(self):
         for argument, requested, environment, expected in (
