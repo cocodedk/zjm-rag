@@ -15,7 +15,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         raise ZjmError(f"jev request redirected (HTTP {code}); refusing")
 
 
-DEFAULT_MODELS = ("~perplexity/pplx-decider-latest",)
+DEFAULT_MODELS = ("~perplexity/pplx-decider-latest", "~typesafe/jev-latest", "nace-ai/drex-max", "morph/reflex")
 MAX_REQUEST_BYTES = 512 * 1024
 MAX_RESPONSE_BYTES = 1024 * 1024
 

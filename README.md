@@ -43,7 +43,7 @@ that container and sets up the rest.
 - Docker, installed and running. The installer builds zjm's container with it.
 - python3, version 3.10 or newer. The `zjm` command and the project script use it.
 - git. The project script uses it to find the project's top folder and the files git can see.
-- An OpenRouter API key in `OPENROUTER_API_KEY` (Jev),
+- An OpenRouter API key in `OPENROUTER_API_KEY`,
   only if you turn on sending for a project (see [Set up a project](#set-up-a-project)).
 
 ### Run the installer
@@ -270,6 +270,11 @@ Ranking tries the models of one ordered list, moving on only when a request fail
 unset or names no model, the list is the default:
 
 1. `~perplexity/pplx-decider-latest` (default)
+2. `~typesafe/jev-latest`
+3. `nace-ai/drex-max`
+4. `morph/reflex`
+
+These four are the winners of the jev-bench decision-model ranking of 2026-11-30.
 
 Selection precedence is `--model` (or `jev.post(..., model=...)`), request `model`, `JEV_MODEL`,
 then the list's first model. Every model, Jev too, goes through OpenRouter's Decisions endpoint
