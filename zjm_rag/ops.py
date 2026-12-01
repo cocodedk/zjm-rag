@@ -71,7 +71,7 @@ OPS = {
            "Answer a question with an LLM from the top accepted files across lockers."),
     "doctor": (_wrap(core.doctor),
               _schema({}, []),
-              "Report whether zjm-engine, age, OPENROUTER_API_KEY, TYPESAFE_API_KEY and lockers are present."),
+              "Report whether zjm-engine, age, OPENROUTER_API_KEY and lockers are present."),
     "help": (_wrap(guide.help),
             _schema({}, []),
             "Explain how to use zjm and what this instance allows: workflow, keys, egress, allowed source paths and lockers. Call this first."),

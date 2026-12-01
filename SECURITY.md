@@ -15,8 +15,8 @@ stdlib-only Python with no third-party runtime dependency.
   content you are willing to send.
   The planned `index()` copy (docs/lean/01) skips `.env*` files, `.git`, `node_modules` and
   `.venv`; other secrets in the indexed folders are not detected.
-- **`OPENROUTER_API_KEY`** and **`TYPESAFE_API_KEY`** are read from the environment and sent only to
-  `openrouter.ai` and `api.typesafe.ai` respectively. Error
+- **`OPENROUTER_API_KEY`** is read from the environment and sent only to
+  `openrouter.ai`. Error
   messages must never echo the key or the response body; a change that does is a vulnerability.
 - **The planned HTTP server (`zjm serve`)** has no authentication and binds `127.0.0.1` by
   default. Anyone who can reach its port can read indexed content, so binding elsewhere is an
