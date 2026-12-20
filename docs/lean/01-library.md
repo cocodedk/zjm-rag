@@ -13,7 +13,7 @@ with Jev, keep only the ones above a threshold, sort them, and optionally get an
 ## Layout
 
 - `pyproject.toml`: setuptools build backend, `name = "zjm-rag"`, `version = "0.1.0"`,
-  `requires-python = ">=3.10"`, **no dependencies**, MIT license. No console script yet (spec 02).
+  `requires-python = ">=3.10"`, **no dependencies**, MITNC-1.0 license. No console script yet (spec 02).
 - `zjm_rag/__init__.py`: exports `index`, `find`, `ask`, `ZjmError`, `DEFAULT_STORE`.
 - `zjm_rag/zg.py`: builds zg argv, runs it through the runner, parses zg's query output.
 - `zjm_rag/jev.py`: a new, small stdlib client for the OpenRouter Decisions API (do **not** copy
