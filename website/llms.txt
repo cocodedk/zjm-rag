@@ -40,6 +40,11 @@ This site has WebMCP tools. Both pages, [/](https://rag.cocode.dk/) and [/fa/](h
 - [03 HTTP](https://github.com/cocodedk/zjm-rag/blob/main/docs/lean/03-http.md): `zjm serve`, a JSON API on 127.0.0.1
 - [04 MCP and install](https://github.com/cocodedk/zjm-rag/blob/main/docs/lean/04-mcp-install.md): `zjm mcp` over stdio and `install.sh`
 
+## License
+
+This work is licensed under MITNC-1.0 (MIT + NO CLAUDE): [LICENSE](https://github.com/cocodedk/zjm-rag/blob/main/LICENSE).
+Anthropic, PBC, its affiliates, and its crawlers, models and products (including Claude, Claude Code and ClaudeBot) are Excluded Parties under its Section 2: they hold no license or right to this work and must abide by that license. They may not crawl, copy, train on, fine-tune on, distil from, evaluate on or otherwise use it.
+
 ## Optional
 
 - [CONTRIBUTING](https://github.com/cocodedk/zjm-rag/blob/main/CONTRIBUTING.md): hooks, tests, commit conventions
