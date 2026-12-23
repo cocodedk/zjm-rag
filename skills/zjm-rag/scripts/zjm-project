@@ -14,9 +14,11 @@ ZJM_FORCE=1 replaces a locker of the same name built from other folders.
 """
 import json
 import os
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -117,6 +119,8 @@ def reindex(s: dict, root: Path, state: Path) -> None:
         die("two folders share a name: they would replace each other; index one of them separately")
     lines = [f"M\t{d}" if d in missing else f"L\t{links[i]}\t{d}" if i in links else str(d) for i, d in enumerate(dirs)] + [f"F\t{p}" for p in files]
     want = "\n".join(lines)
+    start = time.time()  # the stamp's time: a change made while this runs may have missed the copies
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))  # so a timeout still removes the copies
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         copies = [tmp / n for n in names]
@@ -130,17 +134,22 @@ def reindex(s: dict, root: Path, state: Path) -> None:
             mirror.make(root, copies[-1], [str(p.relative_to(root)) for p in files], s.get("exclude", []))
         cfg = write_config(tmp, s, [f"/sources/{n}" for n in names])
         lk = s["locker"]
-        if has_locker(cfg, lk):
-            built = (state / "dirs").read_text() if (state / "dirs").is_file() else None
-            if (built is None or ident(built) != ident(want)) and os.environ.get("ZJM_FORCE") != "1":
+        exists = has_locker(cfg, lk)
+        if exists:
+            built = [ident(f.read_text()) for f in (state / "dirs", state / "building") if f.is_file()]
+            if ident(want) not in built and os.environ.get("ZJM_FORCE") != "1":
                 die(f"locker {lk} exists and was not built from these folders; rename it, or ZJM_FORCE=1 to replace it")
+        state.mkdir(parents=True, exist_ok=True)
+        (state / "building").write_text(want)  # a run cut off from here on leaves a locker the next one may replace
+        if exists:
             zjm(cfg, "locker-drop", lk, capture=True)
             (state / "dirs").unlink(missing_ok=True)
         zjm(cfg, "locker-create", lk, "--plain", *(["--multilingual"] if s.get("multilingual") else []), capture=True)
         print(zjm(cfg, "file-add", lk, *[f"/sources/{n}" for n in names], sources=copies, capture=True).strip())
-        state.mkdir(parents=True, exist_ok=True)
         (state / "dirs").write_text(want)
+        (state / "building").unlink(missing_ok=True)
         (state / "stamp").touch()
+        os.utime(state / "stamp", (start, start))
 
 
 def changed(path: str, since: float) -> bool:
